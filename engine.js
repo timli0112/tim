@@ -53,7 +53,7 @@ if(g>4){
  if(ring>34){greens.push(c);continue}
 }
 if(sum/221<26&&hi<6)continue
-let f=find([...M.board,...library.filter(k=>k[1].length==675)],x,y)
+let f=find([...library.filter(k=>k[1].length==675),...M.board],x,y)
 info[c]=[f.name,Math.round(f.e)]
 let name=f.e<21&&f.name!='空'?f.name:'待确认'
 if(hi<12&&sum/221>28&&sum/221<54)name='路径'
@@ -90,7 +90,7 @@ if(cx>48*S){
 for(let j=0;j<handCount;j++){
 let y=cy+j*108*S
 if(y>H-30*S)break
-let f=find([...M.cards,...library.filter(k=>k[1].length==1083)],cx,y,9,4)
+let f=find([...library.filter(k=>k[1].length==1083),...M.cards],cx,y,9,4)
 info['#'+j]=[f.name,Math.round(f.e)]
 let name=f.e<6.5||f.name=='路径'&&f.e<14?f.name:'待确认'
 learn('#'+j,cx,y,9)
