@@ -136,6 +136,16 @@ function firstRing(state,start,cards){
  if(preview&&(!cards[selected]||cards[selected].name==unknown||lit.some(c=>b[c])))return result('请核对高亮卡与绿格，取消悬停后重截。')
  let goal=outer[count],from=tail||'B2',need=pattern[count]
  if(!count&&!start.has('B2')){
+  const lane='E9 D9 C9 C8 B8 B7 B6 B5 B4 B3 B2'.split(' ')
+  if(state.lane=='outer'||(state.lane!='autoRoad'&&b.D9?.name==road)){
+   let idx=1
+   while(idx<lane.length&&b[lane[idx]]?.name==road&&start.has(lane[idx]))idx++
+   from=lane[idx-1];goal=lane[idx];future=lane.slice(idx+1);need=road
+   if(b[goal])return result(goal+' 已有'+display(b[goal].name)+'。若只是悬停，请移开鼠标重截；若已落地，先核对支线。',goal)
+   let extra=near(goal).filter(k=>k!=from&&b[k])
+   if(extra.length&&!cards.some(a=>a.name==road))return result('没有路径卡，保留 '+goal+'。后续注意 '+extra.join('、')+' 回接。',goal)
+   if(extra.length)return result('先悬停 '+goal+' 的路径，检查 '+from+' 以外的 '+extra.join('、')+' 是否也接出金线。可能回接或成环，先不落子。',goal)
+  }else{
   // Interior roads only. Each new square must have a continuation to B3 → B2.
   if(['B2','B3'].some(c=>b[c]&&b[c].name!=road))return result('B2 或 B3 被其他房间占用。等便道腾空，不动外圈。')
   let q=[...start].filter(c=>b[c].name==road).map(c=>[c]),seen=new Set(q.map(r=>r[0])),route
@@ -150,6 +160,7 @@ function firstRing(state,start,cards){
   }
   if(!route)return result('没有找到避开已有房间的 B3 → B2 便道。先等挡路的支线腾空。')
   ;[from,goal,...future]=route;need=road
+  }
  }else if(!count&&b.B2?.name!=road)return result('请核对 B2 便道，暂不下仓库。','B2')
  const desc=goal+' '+display(need),direct=near(from).indexOf(goal)
  if(need!=road&&near(goal).some((k,i)=>k!=from&&link({name:need},b[k],i)))return result(desc+' 会与其他房间接通，先等支线腾空。',goal)
@@ -158,16 +169,24 @@ function firstRing(state,start,cards){
  if(need!=road&&!link(b[from],{name:need},direct))return result('请核对 '+from+' 的转化状态。',goal)
  const fits=a=>a.name==need&&(need!=road||!!(a.m>>(direct^2)&1))
  let i=cards.findIndex(fits)
- if(need==road&&i>=0)for(let j=0;j<cards.length;j++)if(fits(cards[j])&&arrows(cards[j]).length<arrows(cards[i]).length)i=j
+ const out=near(goal).indexOf(future[0]||'B1')
+ const priority=a=>arrows(a).length+(out>=0&&!(a.m>>out&1)?10:0)
+ if(need==road&&i>=0)for(let j=0;j<cards.length;j++)if(fits(cards[j])&&priority(cards[j])<priority(cards[i]))i=j
+ if(need==road&&i<0)return result('保留 '+goal+'，不要用房间占便道。等有 '+dirs[direct^2]+' 开口接 '+from+' 的路径。'+(preview?'先取消当前预览。':''),goal)
  if(preview){
   if(!fits(cards[selected]))return result('当前选牌不适合。'+(i>=0?'改选第 '+(i+1)+' 张，核对 '+desc+' 是否亮绿框。':'等 '+desc+' 对应的牌。'),goal)
   if(!lit.includes(goal))return result(goal+' 没亮绿框，这张先不放。',goal)
   i=selected
  }
+ if(need==road&&future.length&&out>=0&&!(cards[i].m>>out&1)){
+  if(cards.some(a=>fits(a)&&(a.m>>out&1)))return result('先换能从 '+dirs[direct^2]+' 接入、向 '+dirs[out]+' 续接的路径。',goal)
+  return result('当前路径能朝 '+from+'，但缺少通向 '+(future[0]||'B1')+' 的 '+dirs[out]+' 开口。保守起见先等牌。',goal)
+ }
  if(i<0&&need==spy&&state.seals?.includes(spy))return result('仅在能取卡时用情报师圣徽，拿到后选中核对 D1 绿格。',goal)
  if(i<0)return result('等 '+desc+'。'+(need==road?'需要朝 '+dirs[direct^2]+' 开口的路径。':''),goal)
- return result((preview?'已识别绿框，放后重新截图。':'先选这张，只有 '+goal+' 亮绿框才放。')+(future.length?' 便道方向 '+future.join(' → ')+'，逐张复核。':''),goal,[{c:goal,from,i}])
+ return result((preview?'有绿框，仅确认当前牌。':'先选牌，未亮绿框就停。')+'悬停 '+goal+' 看 '+dirs[direct^2]+' 是否接回 '+from+'。'+(future.length?'再看 '+dirs[out]+' 能否续向 '+future[0]+'。':'')+'如多接、意外转房或升阶就停。落子后移开鼠标重截。',goal,[{c:goal,from,i}])
 }
+
 
 
 

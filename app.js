@@ -41,6 +41,8 @@ function render(){
  $('selected').innerHTML='<option value="-1">请确认</option>'+st.cards.map((o,i)=>'<option value="'+i+'">'+(i+1)+' · '+display(o.name)+'</option>').join('')
  $('selected').value=st.selected??-1
  $('lit').textContent='绿框仅用于核对本张牌，换牌重截。'+st.greens.join('、')
+ $('laneBox').hidden=$('mode').value!='ring'
+ st.lane=$('lane').value
  plan=suggest(st,$('mode').value,protectedArea,$('custom').value)
  if(img&&A&&$('mode').value=='arch'&&st.cards.some(a=>a.name==keyroom))plan=suggest(st,'queen',protectedArea,'')
  let ring=$('mode').value=='ring'
@@ -75,7 +77,7 @@ bind('apply',()=>{let name=$('kind').value,m=name==road?[...$('dirs').querySelec
  if($('learn').checked&&st.raw[key]&&!['空',unknown].includes(name)){lib.unshift([name,st.raw[key]]);lib=lib.slice(0,60);try{localStorage.templeLib=JSON.stringify(lib)}catch{say('浏览器未允许持久保存图标')}}
  $('edit').close();render()})
 $('custom').innerHTML=cells.map(c=>'<option>'+c+'</option>').join('');$('custom').value='B2'
-for(let k of ['custom','mode','protect'])$(k).onchange=render
+for(let k of ['custom','mode','protect','lane'])$(k).onchange=render
 $('lock').onchange=()=>{remember();st.lock=+$('lock').checked;st.seals=st.seals.filter(n=>n!='锁');if(st.lock)st.seals.unshift('锁');render()}
 bind('undo',()=>{if(past.length){Object.assign(st,past.pop());render()}})
 bind('boardTab',()=>{mode='board';render()});bind('imageTab',()=>{mode='image';render()})
@@ -105,9 +107,12 @@ function sealPanel(){
  if($('mode').value=='ring'){
   place=plan.msg.includes('用情报师圣徽')?'仅考虑 D1 情报师，取卡后先核对绿格。':'留房间圣徽，优先留给 D1 和后续换路。'
   lock=!plan.tail?'暂不锁便道或旧支线。':!st.lock?'未标记锁，先核对库存。':wait?'放完重截，再核对新链尾。':'开庙前优先核对并锁主链尾 '+plan.tail+'，确认游戏允许再用。'
+  if(!st.lock)lock='未确认有锁，别按已保护计算。'
+  else if(!plan.progress||wait)lock='先留锁，开庙前复核主线和锁标。'
+  else lock+=' 仅保这一格下一次不稳定。'
   up='第一圈先留升阶，等自然升级和房间转化。'
  }
- $('advice').textContent=['放房　'+place,'锁房　'+lock,'升阶　'+up].join('\n')
+ $('advice').textContent=['放房　'+place,'锁房　'+lock,'升阶　'+up,...($('mode').value=='ring'?['首领　暂不打建筑师和女王。','关庙　即使只换牌也可能损失房间。重截核对消失、变路和降阶。']:[])].join('\n')
 }
 $('keep').onchange=()=>{$('tier').value='';$('eligible').checked=false;render()}
 $('tier').onchange=()=>{$('eligible').checked=false;render()}

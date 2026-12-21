@@ -8,7 +8,7 @@ function test(){
  b.D8=card('绯红大厅');b.D9=card('密封密库')
  const run=()=>firstRing(st,reach(b),st.cards)
  st.selected=2;st.greens=['F6'];assert.equal(run().steps.length,0)
- st.greens=['E6'];assert.equal(run().steps[0].i,2)
+ st.greens=['E6'];assert.equal(run().steps.length,0);st.selected=0;assert.equal(run().steps[0].i,0)
  st.greens=[]
  for(let c of 'E6 D6 C6 B6 B5 B4 B3 B2'.split(' ')){
   let s=run().steps[0];assert.equal(s.c,c);b[c]=st.cards[s.i];st.cards=[card(road)]
@@ -22,6 +22,15 @@ function test(){
  }
  assert.equal(run().progress,19);assert.equal(run().steps.length,0)
  assert.match(conflict({F2:card(guard),G2:card(storeRoom),H2:card(guard),H3:card(cmd)},'E2',card(spy),'F2'),/H3/)
-}
+const board=Object.fromEntries('E9 D9 C9 C8 B8'.split(' ').map(c=>[c,card(road)]))
+board.C6=card(storeRoom);board.C5=card('炼金室')
+const hand={board,cards:[card(guard)],greens:['B7'],selected:0}
+const preview=()=>firstRing(hand,reach(board),hand.cards)
+assert.equal(preview().target,'B7');assert.equal(preview().steps.length,0)
+hand.cards=[card(road,10)];assert.equal(preview().steps[0].from,'B8')
+board.B7=card(road);hand.greens=['B6'];assert.match(preview().msg,/C6/);assert.equal(preview().steps.length,0)
+delete board.B7;delete board.B8;hand.greens=[];hand.cards=[card(road)]
+assert.equal(preview().target,'B8')
 
+}
 
