@@ -119,7 +119,7 @@ for(let offset=315;offset<=800;offset+=3){
  let p=pixel(x,y)
  if(P[p]<30&&P[p+1]<30&&P[p+2]<30)continue
  let f=find(M.seals.concat(M.lock),x,y,7,2)
- if(f.e<12){seals.push(f.name);offset+=86}
+ if(f.e<12&&seals.length<6){seals.push(f.name);offset+=86}
 }}
 let lock=seals.filter(n=>n=='锁').length
 return {selected,handOffset,board,cards,greens,info,raw,lock,seals,base:[ox,oy,S],quality}}

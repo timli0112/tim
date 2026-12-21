@@ -1,6 +1,6 @@
-const road='路径',arch='建筑师',keyroom='皇家通道室',unknown='待确认'
-const types=['空',road,arch,keyroom,'卫兵','指挥官','军械库','情报师','义肢研究室','绯红大厅','献祭祭坛','密封密库','炼金室','奇术师','腐化室','铸造师','魔像工坊','发电机','军团营房','超凡营房','远古圣物密库','敬畏宝库','吉卡尼的密库','其他房间',unknown]
-const pairs=['卫兵 指挥官','卫兵 军械库','卫兵 情报师','卫兵 义肢研究室','军械库 炼金室','军械库 铸造师','军械库 军团营房','军团营房 情报师','铸造师 魔像工坊','炼金室 奇术师','奇术师 腐化室','奇术师 献祭祭坛','腐化室 献祭祭坛','指挥官 超凡营房']
+﻿const road='路径',arch='建筑师',keyroom='皇家通道室',unknown='待确认'
+const types=['空',road,arch,keyroom,'卫兵','指挥官','军械库','情报师','义肢研究室','手术病房','绯红大厅','献祭祭坛','密封密库','炼金室','奇术师','腐化室','铸造师','魔像工坊','发电机','军团营房','超凡营房','远古圣物密库','敬畏宝库','吉卡尼的密库','其他房间',unknown]
+const pairs=['手术病房 义肢研究室','卫兵 指挥官','卫兵 军械库','卫兵 情报师','卫兵 义肢研究室','军械库 炼金室','军械库 铸造师','军械库 军团营房','军团营房 情报师','铸造师 魔像工坊','炼金室 奇术师','奇术师 腐化室','奇术师 献祭祭坛','腐化室 献祭祭坛','指挥官 超凡营房']
 
 const terminal=n=>n==arch||n==keyroom
 const spy='情报师',cmd='指挥官',guard='卫兵',lab='义肢研究室'
@@ -141,7 +141,7 @@ function firstRing(state,start,cards){
    let idx=1
    while(idx<lane.length&&b[lane[idx]]?.name==road&&start.has(lane[idx]))idx++
    from=lane[idx-1];goal=lane[idx];future=lane.slice(idx+1);need=road
-   if(b[goal])return result(goal+' 已有'+display(b[goal].name)+'。若只是悬停，请移开鼠标重截；若已落地，先核对支线。',goal)
+   if(b[goal])return {...result('这条便道从 '+from+' 需要续接路径。'+goal+' 当前标为'+display(b[goal].name)+'，不能覆盖。先核对格子，确认是房间就改用已有道路找路。',goal),blockedLane:true}
    let extra=near(goal).filter(k=>k!=from&&b[k])
    if(extra.length&&!cards.some(a=>a.name==road))return result('没有路径卡，保留 '+goal+'。后续注意 '+extra.join('、')+' 回接。',goal)
    if(extra.length)return result('先悬停 '+goal+' 的路径，检查 '+from+' 以外的 '+extra.join('、')+' 是否也接出金线。可能回接或成环，先不落子。',goal)
