@@ -9,6 +9,35 @@ cards=['绯红大厅','指挥官','密封密库','义肢研究室',road,'卫兵'
 load({board:b,cards,lock:0,greens:[],raw:{}},null,demo?'演示盘面 · 拖入游戏截图或按 Ctrl + V 替换':'手动模式 · 点格子及手牌录入')}
 function short(n){return ({'手术病房':'手术房','铸造师':'青铜坊','皇家通道室':'钥匙房','密封密库':'密库','义肢研究室':'义肢','绯红大厅':'绯红','献祭祭坛':'献祭','待确认':'？'})[n]||n.slice(0,3)}
 function where(c,base=st.base){let [a,b]=xy(c),[x,y,s]=base;return [x+(a-b)*52*s,y+(a+b)*44.3*s]}
+function nextAction(b,bad){
+ const s=plan.steps[0],c=plan.target,btn=$('actionBtn'),a=s&&plan.cards[s.i]
+ let title='先暂停放置',tip=plan.msg
+ btn.hidden=true;btn.onclick=null
+ const button=(label,fn)=>{btn.hidden=false;btn.textContent=label;btn.onclick=fn}
+ $('action').classList.toggle('pause',!s)
+ if(bad.length){
+  title='先核对 '+bad[0]+'，暂不放牌'
+  tip='点击橙色格，对照截图选实际房名。未知格还剩 '+bad.length+' 个。'
+  button('核对 '+bad[0],()=>edit(bad[0]))
+ }else if(plan.blockedLane){
+  title='先核对 '+c+'，不要放牌'
+  tip=c+' 标为'+display(b[c].name)+'，固定便道需要路径。识别错了就点格子改名，确实是房间就换路。'
+  button('确认是房间，换路',()=>$('reroute').click())
+ }else if(s){
+  let lit=st.selected===s.i&&st.greens.includes(s.c)
+  title=(a.seal?'先核对圣徽 · ':lit?'悬停核对 · ':'选第 '+(s.i+1)+' 张 · ')+display(a.name)+'　'+(s.from?s.from+' '+dirs[near(s.from).indexOf(s.c)]+' ':'')+s.c
+  tip=(s.from?'从蓝框 '+s.from+' 看向绿框 '+s.c+'。':'')+'助手绿框只标候选。'+(lit?'核对游戏金线，多接就停。':'游戏里没亮绿框就停。')+'放一张后重截。'
+  if(img)button('在原图看位置',()=>zoom(0))
+ }else if(c&&plan.msg.includes('改选第')){
+  title=plan.msg.match(/改选第 [0-9]+ 张/)?.[0]+'，先看 '+c+' 是否亮绿框'
+  tip='当前高亮的牌不能沿计划续接。换牌后重新截图。'
+ }else if(c&&plan.msg.includes('保留 '+c))title='留空 '+c+'，等路径卡'
+ else if(c&&plan.msg.startsWith('等 '))title='下一格 '+c+'，等对应卡'
+ else if(c&&plan.msg.includes('没亮'))title=c+' 没亮，先不放'
+ else if(c&&plan.start.has(c)&&!plan.progress&&$('mode').value!='ring')title='推算已通 '+c+'，核对游戏金线'
+ else if(plan.progress===19)title='外圈主链已到 G8，先留空 H8'
+ $('actionTitle').textContent=title;$('actionTip').textContent=tip
+}
 function chart(){
  let b=st.board,loc=c=>where(c,[470,49,.94]),t='<svg viewBox="0 0 940 770" xmlns="http://www.w3.org/2000/svg">'
  for(let c of cells){
@@ -20,6 +49,15 @@ function chart(){
  if(n==road){let m=(a||plan.cards[plan.steps[i].i]).m;for(let d=0;d<4;d++)if(m>>d&1){let dx=[-1,1,1,-1][d],dy=d<2?-1:1;t+='<path d="M'+(dx*20)+' '+(dy*17)+'l'+(dx*7)+' '+(dy*6)+'" stroke="#e9c588" stroke-width="4" />'}}
  if(i>=0)t+='<circle cx="0" cy="-30" r="12" fill="#83f3cd"/><text y="-29" style="fill:#073126;font-size:16px;font-weight:bold">'+(i+1)+'</text>'
  t+='</g>'}
+ let first=plan.steps[0],anchor=first?.from
+ if(anchor){
+  let [x,y]=loc(anchor),[tx,ty]=loc(first.c),dx=tx-x,dy=ty-y
+  t+='<g pointer-events="none"><path d="M'+x+' '+(y-39)+'l46 39 -46 39 -46 -39Z" fill="none" stroke="#75c0ff" stroke-width="4"/><g transform="translate('+(x+dx*.5)+' '+(y+dy*.5)+') rotate('+(Math.atan2(dy,dx)*180/Math.PI)+')"><path d="M-15 -4 H1 V-11 L16 0 1 11 V4 H-15Z" fill="#85fbd0" stroke="#0a1926" stroke-width="2"/></g></g>'
+ }
+ if(!first&&plan.target){
+  let [x,y]=loc(plan.target)
+  t+='<path pointer-events="none" d="M'+x+' '+(y-39)+'l46 39 -46 39 -46 -39Z" fill="none" stroke="#ffb758" stroke-width="5" stroke-dasharray="7 3"/>'
+ }
  t+='<text x="225" y="602" style="fill:#efc786;font-size:18px">入口 ↗</text><text x="717" y="173" style="fill:#efc786;font-size:18px">女王</text></svg>';$('view').innerHTML=t
  document.querySelectorAll('[data-c]').forEach(g=>g.onclick=()=>edit(g.dataset.c))}
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
@@ -49,6 +87,7 @@ function render(){
  $('protect').disabled=ring
  $('ringInfo').textContent=ring?'第一圈主链　'+(plan.progress??'待核对')+' / 19　·　'+(plan.tail?'链尾 '+plan.tail:'便道 → B2 → B1 仓库')+'　｜　暂不移建筑师，左翼后补':''
  let bad=cells.filter(c=>b[c]?.name==unknown),blocked=cells.filter(c=>zone(c)&&b[c]&&c!=A)
+ nextAction(b,bad)
  $('stats').innerHTML='建筑师 <b class="gold">'+(A||'未识别')+'</b>　皇家通道 <b>'+(R||'未识别')+'</b>　已占 <b>'+Object.keys(b).length+'/81</b>'
  $('lock').checked=!!st.lock;$('lockInfo').textContent=st.lock?'按单房保护评估':'未标记锁，可手动勾选'
  $('seals').innerText='圣徽记录 '+st.seals.filter(Boolean).length+'/6　'+(st.seals.filter(Boolean).map(sealLabel).join(' · ')||'未识别，请展开下方核对'); $('undo').disabled=!past.length;$('cal').disabled=$('imageTab').disabled=!img
@@ -93,7 +132,7 @@ bind('boardTab',()=>{mode='board';render()});bind('imageTab',()=>{mode='image';r
 bind('demo',()=>manual(true));bind('blank',()=>manual(false))
 bind('save',()=>{try{localStorage.templeSave=JSON.stringify({...st,raw:{}});say('已保存盘面与手牌，不保存截图')}catch{say('本地保存不可用')}})
 bind('restore',()=>{try{let v=JSON.parse(localStorage.templeSave);if(v)load(v,null,'已恢复上次保存的盘面')}catch{say('没有可恢复的存档')}})
-bind('copy',async()=>{let t=[$('msg').innerText,...instructions(),$('advice').innerText,$('alerts').innerText].join('\n');try{await navigator.clipboard.writeText(t);say('已复制本轮建议')}catch{prompt('复制以下内容',t)}})
+bind('copy',async()=>{let t=[$('actionTitle').innerText,$('msg').innerText,...instructions(),$('advice').innerText,$('alerts').innerText].join('\n');try{await navigator.clipboard.writeText(t);say('已复制本轮建议')}catch{prompt('复制以下内容',t)}})
 
 
 
